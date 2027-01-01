@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zapaliće se?</title>
+<meta name="claude:search" content="Hemijska igra na srpskom za decu: biraš dva od petnaest elemenata i pogađaš da li će nastati nešto zapaljivo. Izgleda kao japandi poster: elementi su keramičke činije, a polje postera menja boju prema reakciji. Kad gori, papirni plamen i dim prekriju ekran pa se otkrije kratko objašnjenje; kad ne gori, pojave se mehurići, kristali, legura ili talas boje. Ima svih 105 kombinacija i dnevnik otkrivenih reakcija.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Belleza&family=Mulish:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Japandi poster: ravna polja boje, keramika odozgo. Bez senki i bez sjaja. */
+  :root{
+    --paper:#f7eee3; --rim:#fbf5ec; --ink:#23233d; --ink-2:#5b5365; --line:#dccdbb;
+    --sage:#adb998; --green:#35593f; --ochre:#d69c40; --clay:#b39a8d; --wine:#7a2634; --fire:#b53f26; --brown:#8a4a22;
+    /* polje postera po ishodu */
+    --f-vatra:#eba88b; --f-jedinjenje:#b9c6a4; --f-gas:#b7c8c8; --f-boja:#cfaeae; --f-legura:#e0b665; --f-nista:#d3c6b6;
+    /* glazura po grupi elemenata */
+    --nemetal:var(--green); --halogen:var(--ochre); --metal:var(--clay); --plemeniti:var(--wine);
+    --disp:"Belleza","Gill Sans","Optima",sans-serif; --body:"Mulish","Avenir Next",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;min-width:0}
+  html,body{margin:0}
+  body{color-scheme:light;background:var(--paper);color:var(--ink);font:500 17px/1.6 var(--body);-webkit-text-size-adjust:100%;overflow-x:clip}
+  h1,h2,h3{font-family:var(--disp);font-weight:400;text-wrap:balance;margin:0}
+  p{margin:0}
+  button{font:inherit;color:inherit;cursor:pointer}
+  ::selection{background:var(--ink);color:var(--paper)}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+  [hidden]{display:none!important}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  #fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none;visibility:hidden}
+  #fx.on{visibility:visible}
+  .skipHint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:61;opacity:0;transition:opacity .3s ease;
+    font-size:14px;color:var(--paper);background:var(--ink);padding:6px 16px;border-radius:99px;pointer-events:none;white-space:nowrap}
+  .skipHint.on{opacity:1}
+  .page{display:grid}
+  @media (min-width:960px){.page{grid-template-columns:minmax(0,11fr) minmax(0,13fr);min-height:100vh}}
+</style>
+<canvas id="fx" aria-hidden="true"></canvas>
+<p class="skipHint" id="skipHint" aria-hidden="true">dodirni da preskočiš</p>
+
+<main class="page">
+
+<style>
+  .poster{position:relative;overflow:hidden;background:var(--sage);transition:background-color .7s cubic-bezier(.16,1,.3,1);
+    padding:clamp(24px,4vw,56px) clamp(24px,4vw,56px) clamp(20px,2.6vw,36px);display:flex;flex-direction:column}
+  .poster[data-kind=vatra]{background:var(--f-vatra)} .poster[data-kind=jedinjenje]{background:var(--f-jedinjenje)}
+  .poster[data-kind=gas]{background:var(--f-gas)} .poster[data-kind=boja]{background:var(--f-boja)}
+  .poster[data-kind=legura]{background:var(--f-legura)} .poster[data-kind=nista]{background:var(--f-nista)}
+  @media (min-width:960px){.poster{position:sticky;top:0;align-self:start;min-height:100vh}}
+  .poster>*{position:relative}
+  .title{font-size:clamp(50px,16.5vw,92px);white-space:nowrap;line-height:1;letter-spacing:-.015em}
+  @media (min-width:960px){.title{font-size:clamp(64px,7.6vw,118px)}}
+  .lede{margin-top:12px;max-width:26em;text-wrap:balance;line-height:1.45}
+</style>
+  <section class="poster" id="bench" aria-label="Radni sto">
+    <header>
+      <h1 class="title">Zapaliće se?</h1>
+      <p class="lede">Spoji dva elementa i pogodi šta će se desiti.</p>
+    </header>
+
+<style>
+  .slots{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.4vw,18px);margin:auto 0;padding:clamp(22px,3.4vh,40px) 0 clamp(18px,2.6vh,30px)}
+  /* činija odozgo: svetla ivica, prsten glazure, svetlo dno */
+  .slot{position:relative;flex:0 1 200px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;justify-items:center;
+    border:clamp(6px,.8vw,10px) solid var(--rim);background:var(--c,transparent)}
+  .slot::before{content:"";position:absolute;inset:clamp(13px,1.6vw,21px);border-radius:50%;background:var(--rim)}
+  .slot>*{position:relative}
+  .slot.empty{background:var(--ink)}
+  .slot.empty::before{background:none;border:2px solid var(--clay);opacity:.55}
+  .slot.empty .sym{color:var(--rim)}
+  .slot.pop{animation:put .55s cubic-bezier(.16,1,.3,1)}
+  @keyframes put{from{transform:scale(1.14) rotate(-10deg)}to{transform:none}}
+  .slot .sym{font-family:var(--disp);font-size:clamp(46px,5.4vw,76px);line-height:1}
+  .slot .nm{font-size:clamp(13px,1.15vw,16px);line-height:1.2;color:var(--ink-2)}
+  .slot .x{position:absolute;top:-8px;right:-8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--rim);
+    display:grid;place-items:center;padding:0;transition:background-color .2s ease}
+  .slot .x:hover{background:var(--fire)}
+  .slot .x svg{width:16px;height:16px}
+  .plus{flex:none;width:22px;height:22px}
+  svg.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+    <div class="slots" id="slots">
+      <div class="slot empty" id="slot0"></div>
+      <svg class="plus ln" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2v18M2 11h18"/></svg>
+      <div class="slot empty" id="slot1"></div>
+    </div>
+
+<style>
+  .act{min-height:136px}
+  .hint{text-align:center}
+  .q{font-family:var(--disp);font-size:clamp(23px,2.2vw,30px);line-height:1.15;text-align:center;text-wrap:balance;margin-bottom:18px}
+  .choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{min-height:54px;padding:12px 26px;border-radius:99px;border:2px solid var(--ink);background:transparent;font-weight:700;
+    transition:background-color .2s ease,color .2s ease,border-color .2s ease}
+  @media (max-width:599px){.act{min-height:112px}.choices{gap:10px}.btn{padding-inline:18px}}
+  .btn:hover{background:var(--ink);color:var(--rim)}
+  .btn.fire{background:var(--fire);border-color:var(--fire);color:#fff8ef}
+  .btn.fire:hover{background:var(--wine);border-color:var(--wine)}
+  .btn:active{transform:translateY(1px)}
+  #result:not(:empty){animation:rise .7s cubic-bezier(.16,1,.3,1)}
+  @keyframes rise{from{transform:translateY(18px);clip-path:inset(0 0 100% 0)}to{transform:none;clip-path:inset(-8px)}}
+  .verdict{display:flex;align-items:center;gap:10px;font-weight:700}
+  .verdict svg{width:26px;height:26px;flex:none}
+  .prod{font-size:clamp(34px,3.3vw,46px);line-height:1;margin:10px 0 8px;overflow-wrap:break-word}
+  .meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:4px 14px 4px 11px;border-radius:99px;background:var(--ink);color:var(--rim);font-size:15px}
+  .pill svg{width:15px;height:15px;flex:none}
+  .form{font-size:18px} .form sub{font-size:.72em;line-height:0}
+  .why{max-width:54ch;text-wrap:pretty}
+  .again{margin-top:16px}
+  .foot{margin-top:clamp(14px,2vh,28px);font-size:15px}
+</style>
+    <div class="act" aria-live="polite">
+      <div class="ask" id="ask" hidden>
+        <p class="q">Hoće li nastati nešto zapaljivo?</p>
+        <div class="choices">
+          <button class="btn fire choice" data-guess="1">Zapaliće se</button>
+          <button class="btn choice" data-guess="0">Neće se zapaliti</button>
+        </div>
+      </div>
+      <p class="hint" id="hint">Izaberi dva elementa iz tabele ispod.</p>
+      <div id="result"></div>
+    </div>
+    <p class="foot">Hemijska laboratorija</p>
+  </section>
+
+<style>
+  .shelf{position:relative;overflow:hidden;padding:clamp(28px,4vw,56px);display:flex;flex-direction:column;gap:clamp(24px,4vh,40px)}
+  .shelf>*{position:relative}
+  .shelf h2{font-size:clamp(30px,3vw,42px);line-height:1}
+  #grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 8px;margin:auto 0}
+  .grp{display:grid;grid-template-columns:subgrid;grid-column:span 3;row-gap:16px;align-content:start}
+  .grp[data-g=halogen]{grid-column:span 2} .grp[data-g=plemeniti]{grid-column:span 1}
+  .grp h3{grid-column:1/-1;font:500 15px/1.3 var(--body);color:var(--ink-2)}
+  .grp h3::first-letter{text-transform:uppercase}
+  @media (min-width:600px){
+    #grid{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:clamp(30px,5vh,52px)}
+    .grp[data-g=nemetal],.grp[data-g=metal]{grid-column:span 6}
+  }
+  .el{display:grid;justify-items:center;align-content:start;gap:8px;padding:0;border:0;background:none;border-radius:16px}
+  .dish{width:min(100%,92px);aspect-ratio:1;border-radius:50%;background:var(--c);display:grid;place-items:center;
+    transition:transform .45s cubic-bezier(.16,1,.3,1)}
+  .dish span{width:74%;aspect-ratio:1;border-radius:50%;background:var(--rim);display:grid;place-items:center;
+    font-family:var(--disp);font-size:clamp(28px,2.6vw,35px);line-height:1;transition:width .45s cubic-bezier(.16,1,.3,1)}
+  .el .nm{font-size:14px;line-height:1.2}
+  .el:hover:not(:disabled) .dish span{width:84%}
+  .el:active:not(:disabled) .dish{transform:scale(.94)}
+  .el:disabled{cursor:default}
+  .el:disabled:not(.picked){opacity:.5}
+  /* izabrana činija je otišla na sto: ostaje samo trag */
+  .picked .dish{background:none;border:2px solid var(--line)} .picked .dish span{background:none}
+  .picked{color:#8b7d78}
+  .arcs{display:none;grid-column:span 3;position:relative}
+  .arcs svg{position:absolute;right:calc(clamp(28px,4vw,56px)*-1);top:50%;height:min(200px,100% + 24px);transform:translateY(-50%)}
+  .arcs circle{fill:none;stroke:var(--brown);stroke-width:6}
+  @media (min-width:600px){.arcs{display:block}}
+  .note{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;font-size:16px}
+  .note b{font-family:var(--disp);font-weight:400;font-size:24px;font-variant-numeric:tabular-nums}
+  .bar-wrap{flex:1;min-width:120px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar-fill{display:block;height:100%;width:0;border-radius:99px;background:var(--green);transition:width .6s cubic-bezier(.16,1,.3,1)}
+  .reset{min-height:44px;background:none;border:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;padding:0 4px;font-size:15px}
+  .reset:hover{color:var(--fire)}
+</style>
+  <section class="shelf" aria-label="Elementi">
+    <h2 id="tableHead">Elementi</h2>
+    <div id="grid"></div>
+    <div class="note">
+      <span>Otkriveno: <b id="count">0</b> od <b>105</b></span>
+      <span class="bar-wrap"><span class="bar-fill" id="progress"></span></span>
+      <button class="reset" id="reset">obriši dnevnik</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const ELS=[
+ {s:'H',n:'Vodonik',g:'nemetal'},{s:'O',n:'Kiseonik',g:'nemetal'},{s:'N',n:'Azot',g:'nemetal'},
+ {s:'C',n:'Ugljenik',g:'nemetal'},{s:'S',n:'Sumpor',g:'nemetal'},{s:'P',n:'Fosfor',g:'nemetal'},
+ {s:'Cl',n:'Hlor',g:'halogen'},{s:'I',n:'Jod',g:'halogen'},
+ {s:'Na',n:'Natrijum',g:'metal'},{s:'Mg',n:'Magnezijum',g:'metal'},{s:'Ca',n:'Kalcijum',g:'metal'},
+ {s:'Al',n:'Aluminijum',g:'metal'},{s:'Fe',n:'Gvožđe',g:'metal'},{s:'Cu',n:'Bakar',g:'metal'},
+ {s:'He',n:'Helijum',g:'plemeniti'}
+];
+const GROUPS=[['nemetal','nemetali'],['halogen','halogeni'],['plemeniti','plemeniti gas'],['metal','metali']];
+const ICON={
+ vatra:'<path d="M8 1c1 3-2 3-2 6a3 3 0 0 0 6 0c0-1-.4-2-1-3 2 1 4 3 4 6a6 6 0 0 1-12 0c0-4 4-6 5-9z"/>',
+ jedinjenje:'<path d="M8 1l6 4v6l-6 4-6-4V5z"/>',
+ gas:'<circle cx="5" cy="11" r="3"/><circle cx="11" cy="6" r="2.4"/><circle cx="12" cy="12" r="1.6"/>',
+ boja:'<path d="M8 1C5 5 2 7.5 2 10.5a6 6 0 0 0 12 0C14 7.5 11 5 8 1z"/>',
+ legura:'<path d="M2 10a4 4 0 0 1 4-4h4a4 4 0 0 1 0 8H6a4 4 0 0 1-4-4z"/>',
+ nista:'<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/>'
+};
+const ARCS='<div class="arcs" aria-hidden="true"><svg viewBox="0 0 100 200">'+[8,22,36,50,64,78,92].map(r=>'<circle cx="100" cy="100" r="'+r+'"/>').join('')+'</svg></div>';
+const KINDS={vatra:'Gori',jedinjenje:'Novo jedinjenje',gas:'Nastaje gas',boja:'Menja boju',legura:'Legura',nista:'Ništa se ne dešava'};
+const R={
+ 'Al|C':{k:'jedinjenje',p:'Aluminijum-karbid',f:'Al₄C₃',t:'Nastaje žut prah. Ako se nakvasi, pušta metan — isti gas koji gori u šporetu.'},
+ 'Al|Ca':{k:'legura',p:'Legura',t:'Dva metala se stope u jedan. U fabrikama se takvom legurom čisti čelik od nečistoća.'},
+ 'Al|Cl':{k:'vatra',p:'Aluminijum-hlorid',f:'AlCl₃',t:'Aluminijumska folija se zapali u hloru! Ostane beli prah koji se puši na vazduhu.'},
+ 'Al|Cu':{k:'legura',p:'Aluminijumska bronza',t:'Nastaje legura zlatne boje. Od nje se prave novčići koji liče na zlatne.'},
+ 'Al|Fe':{k:'legura',p:'Legura gvožđa i aluminijuma',t:'Metali se stope. Aluminijum štiti gvožđe da ne rđa ni kad se jako zagreje.'},
+ 'Al|H':{k:'nista',p:'Ništa',t:'Aluminijum neće da se spoji sa vodonikom. Za to treba posebna laboratorija i mnogo truda.'},
+ 'Al|He':{k:'nista',p:'Ništa',t:'Helijum ne pravi jedinjenja ni sa jednim metalom.'},
+ 'Al|I':{k:'vatra',p:'Aluminijum-jodid',f:'AlI₃',t:'Dovoljna je jedna jedina kap vode — smeša plane i digne oblak ljubičastog dima!'},
+ 'Al|Mg':{k:'legura',p:'Magnalijum',t:'Nastaje legura koja je i laka i jaka. Od nje se prave delovi aviona.'},
+ 'Al|N':{k:'jedinjenje',p:'Aluminijum-nitrid',f:'AlN',t:'Nastaje tvrd beo materijal koji odlično odvodi toplotu, pa se ugrađuje u elektroniku.'},
+ 'Al|Na':{k:'nista',p:'Ništa',t:'Ova dva metala se ne mešaju. Kao ulje i voda — stoje jedan pored drugog.'},
+ 'Al|O':{k:'boja',p:'Aluminijum-oksid',f:'Al₂O₃',t:'Aluminijum se odmah prekrije tankim, skoro nevidljivim slojem. To je oklop koji ga čuva da dalje ne propada.'},
+ 'Al|P':{k:'jedinjenje',p:'Aluminijum-fosfid',f:'AlP',t:'Nastaje siv kristal za elektroniku. U dodiru sa vodom pušta otrovan gas, pa se drži suv.'},
+ 'Al|S':{k:'vatra',p:'Aluminijum-sulfid',f:'Al₂S₃',t:'Kad se smeša zapali, gori sama od sebe uz jaku svetlost i mnogo toplote. Ako se prah posle nakvasi, zasmrdi na pokvarena jaja.'},
+ 'C|Ca':{k:'gas',p:'Kalcijum-karbid',f:'CaC₂',t:'Nastaje karbid. Kad padne u vodu, pravi gas acetilen — njime su se nekada palile lampe u rudnicima.'},
+ 'C|Cl':{k:'jedinjenje',p:'Ugljen-tetrahlorid',f:'CCl₄',t:'Nastaje bistra tečnost koja ne gori. Nekada se punila baš u aparate za gašenje požara.'},
+ 'C|Cu':{k:'nista',p:'Ništa',t:'Bakar i ugljenik se ne spajaju. Pomešaju se, ali svaki ostaje za sebe.'},
+ 'C|Fe':{k:'jedinjenje',p:'Čelik',f:'Fe + C',t:'Malo ugljenika u gvožđu i dobijaš čelik — mnogo tvrđi i jači od čistog gvožđa.'},
+ 'C|H':{k:'vatra',p:'Metan',f:'CH₄',t:'Nastaje metan, gas koji gori plavim plamenom. Isti onaj koji gori na šporetu.'},
+ 'C|He':{k:'nista',p:'Ništa',t:'Ugljenik se spaja skoro sa svim na svetu, ali ne i sa helijumom.'},
+ 'C|I':{k:'nista',p:'Ništa',t:'Ne spajaju se. Jod je ovde potpuno ravnodušan.'},
+ 'C|Mg':{k:'gas',p:'Magnezijum-karbid',f:'Mg₂C₃',t:'Nastaje karbid koji se u vodi raspada i pušta gas koji može da gori.'},
+ 'C|N':{k:'nista',p:'Ništa',t:'Azot je lenj. Bez ogromne vrućine neće ni da pogleda ugljenik.'},
+ 'C|Na':{k:'nista',p:'Ništa',t:'Ništa se ne dešava. Natrijum ovde nema šta da traži.'},
+ 'C|O':{k:'vatra',p:'Ugljen-dioksid',f:'CO₂',t:'Ugljenik gori! Tako gori drvo, ugalj i sveća. Ono što ostane je ugljen-dioksid.'},
+ 'C|P':{k:'nista',p:'Ništa',t:'Ne spajaju se lako. Svako gleda svoja posla.'},
+ 'C|S':{k:'vatra',p:'Ugljen-disulfid',f:'CS₂',t:'Nastaje tečnost koja se pali čak i od tople sijalice, pa se čuva vrlo pažljivo.'},
+ 'Ca|Cl':{k:'vatra',p:'Kalcijum-hlorid',f:'CaCl₂',t:'Burno se spoje. Nastaje so koja upija vlagu — ona je u onim kesicama u kutijama za cipele.'},
+ 'Ca|Cu':{k:'legura',p:'Legura',t:'Metali se stope u leguru koja se koristi u industriji.'},
+ 'Ca|Fe':{k:'legura',p:'Legura',t:'Stope se u leguru kojom se čelik čisti od sumpora.'},
+ 'Ca|H':{k:'jedinjenje',p:'Kalcijum-hidrid',f:'CaH₂',t:'Nastaje beli prah koji upija vlagu iz vazduha, a pri tom pušta vodonik.'},
+ 'Ca|He':{k:'nista',p:'Ništa',t:'Ništa. Helijum nema potrebu ni za jednim drugim atomom.'},
+ 'Ca|I':{k:'jedinjenje',p:'Kalcijum-jodid',f:'CaI₂',t:'Nastaje bela so koja na vazduhu polako požuti.'},
+ 'Ca|Mg':{k:'legura',p:'Legura',t:'Dva laka metala daju leguru. Njome se drugi metali čiste od viška kiseonika.'},
+ 'Ca|N':{k:'jedinjenje',p:'Kalcijum-nitrid',f:'Ca₃N₂',t:'Nastaje smeđi prah. Kad dodirne vodu, oštro zamiriše na amonijak.'},
+ 'Ca|Na':{k:'nista',p:'Ništa',t:'Dva metala, ali se ne mešaju. Ostaju razdvojeni.'},
+ 'Ca|O':{k:'vatra',p:'Živi kreč',f:'CaO',t:'Kalcijum gori narandžastim plamenom. Nastaje živi kreč — poliješ ga vodom i voda proključa!'},
+ 'Ca|P':{k:'jedinjenje',p:'Kalcijum-fosfid',f:'Ca₃P₂',t:'Nastaje crven prah. U vodi pravi gas koji se sam zapali, pa se stavlja u pomorske signalne baklje.'},
+ 'Ca|S':{k:'jedinjenje',p:'Kalcijum-sulfid',f:'CaS',t:'Nastaje prah koji svetli u mraku pošto ga prvo obasjaš svetlom.'},
+ 'Cl|Cu':{k:'boja',p:'Bakar-hlorid',f:'CuCl₂',t:'Nastaje zelenkast prah. Kad gori, plamen je plavo-zelen — zato se koristi u vatrometu.'},
+ 'Cl|Fe':{k:'vatra',p:'Gvožđe-hlorid',f:'FeCl₃',t:'Tanka čelična vuna gori u hloru! Ostane smeđi prah.'},
+ 'Cl|H':{k:'vatra',p:'Hlorovodonik',f:'HCl',t:'Na jakom svetlu smeša eksplodira! Nastaje hlorovodonik, koji sa vodom daje istu kiselinu koju imamo u stomaku.'},
+ 'Cl|He':{k:'nista',p:'Ništa',t:'Čak ni hlor, koji grabi elektrone gde god stigne, ne može da ih uzme helijumu.'},
+ 'Cl|I':{k:'jedinjenje',p:'Jod-monohlorid',f:'ICl',t:'Nastaje crveno-smeđa tečnost. Vrlo je nagrizajuća, pa se drži pod ključem.'},
+ 'Cl|Mg':{k:'vatra',p:'Magnezijum-hlorid',f:'MgCl₂',t:'Gori jarkim plamenom. Nastaje so koja se zimi posipa po putevima da otopi led.'},
+ 'Cl|N':{k:'vatra',p:'Azot-trihlorid',f:'NCl₃',t:'Nastaje uljasta tečnost koja eksplodira na najmanji dodir. Hemičari je zaobilaze u širokom luku.'},
+ 'Cl|Na':{k:'vatra',p:'Kuhinjska so',f:'NaCl',t:'Natrijum gori narandžastim plamenom u hloru. A kad se dim slegne — ostane obična kuhinjska so!'},
+ 'Cl|O':{k:'nista',p:'Ništa',t:'Ne spajaju se direktno. Oba previše vole elektrone da bi ih delili.'},
+ 'Cl|P':{k:'vatra',p:'Fosfor-trihlorid',f:'PCl₃',t:'Fosfor se sam zapali u hloru! Nastaje tečnost koja se puši na vazduhu.'},
+ 'Cl|S':{k:'jedinjenje',p:'Sumpor-hlorid',f:'S₂Cl₂',t:'Nastaje crvena tečnost neprijatnog mirisa. Koristi se u fabrikama gume.'},
+ 'Cu|Fe':{k:'legura',p:'Legura',t:'Teško se mešaju, ali uz dosta toplote daju leguru otpornu na morsku vodu.'},
+ 'Cu|H':{k:'nista',p:'Ništa',t:'Bakar je miran. Vodonik ga uopšte ne zanima.'},
+ 'Cu|He':{k:'nista',p:'Ništa',t:'Ništa se ne dešava. Helijum jednostavno prođe pored.'},
+ 'Cu|I':{k:'jedinjenje',p:'Bakar-jodid',f:'CuI',t:'Nastaje beo prah, a višak joda ostane sa strane kao ljubičasta para.'},
+ 'Cu|Mg':{k:'legura',p:'Legura',t:'Metali se stope u tvrdu leguru.'},
+ 'Cu|N':{k:'nista',p:'Ništa',t:'Ništa. Azot je prelenj, a bakar nema volje da ga nagovara.'},
+ 'Cu|Na':{k:'nista',p:'Ništa',t:'Ne mešaju se. Natrijum i bakar ostaju svaki za sebe.'},
+ 'Cu|O':{k:'boja',p:'Patina',f:'CuO',t:'Bakar polako pozeleni. Zato je Kip slobode zelen — napravljen je od bakra.'},
+ 'Cu|P':{k:'jedinjenje',p:'Bakar-fosfid',f:'Cu₃P',t:'Nastaje materijal kojim se leme bakarne cevi.'},
+ 'Cu|S':{k:'boja',p:'Bakar-sulfid',f:'CuS',t:'Bakar pocrni. Zato bakarni i srebrni predmeti vremenom potamne.'},
+ 'Fe|H':{k:'jedinjenje',p:'Krto gvožđe',t:'Vodonik se uvuče između atoma gvožđa i učini ga krtim. Inženjerima je to prava glavobolja.'},
+ 'Fe|He':{k:'nista',p:'Ništa',t:'Helijum ne reaguje sa gvožđem, kao ni sa bilo kojim drugim metalom.'},
+ 'Fe|I':{k:'jedinjenje',p:'Gvožđe-jodid',f:'FeI₂',t:'Nastaje siva so koja u vodi daje zelenkast rastvor.'},
+ 'Fe|Mg':{k:'nista',p:'Ništa',t:'Ova dva metala se ne mešaju. I kad se istope, razdvoje se kao ulje i voda.'},
+ 'Fe|N':{k:'jedinjenje',p:'Gvožđe-nitrid',f:'Fe₄N',t:'Azot uđe u gvožđe i učini ga tvrđim. Tako se kale alati i zupčanici.'},
+ 'Fe|Na':{k:'nista',p:'Ništa',t:'Ništa se ne dešava. Metali ostaju razdvojeni.'},
+ 'Fe|O':{k:'boja',p:'Rđa',f:'Fe₂O₃',t:'Polako, danima i danima — nastaje rđa. Zato se gvožđe farba, da ga boja zaštiti od kiseonika.'},
+ 'Fe|P':{k:'jedinjenje',p:'Gvožđe-fosfid',f:'Fe₃P',t:'Nastaje tvrd ali krt materijal. U starom gvožđu je bio nepoželjan jer je zbog njega pucalo.'},
+ 'Fe|S':{k:'jedinjenje',p:'Gvožđe-sulfid',f:'FeS',t:'Zagrejani se spoje u crn materijal. Ovo je klasičan školski eksperiment.'},
+ 'H|He':{k:'nista',p:'Ništa',t:'Dva najlakša gasa u svemiru, a neće jedan s drugim. Helijum ni sa kim ne reaguje.'},
+ 'H|I':{k:'jedinjenje',p:'Jodovodonik',f:'HI',t:'Nastaje gas koji se u vodi pretvara u vrlo jaku kiselinu.'},
+ 'H|Mg':{k:'jedinjenje',p:'Magnezijum-hidrid',f:'MgH₂',t:'Nastaje beo prah koji u sebi čuva vodonik. Naučnici razmišljaju da tako prevoze gorivo.'},
+ 'H|N':{k:'jedinjenje',p:'Amonijak',f:'NH₃',t:'Pod velikim pritiskom nastaje amonijak — gas oštrog mirisa od kog se prave veštačka đubriva.'},
+ 'H|Na':{k:'jedinjenje',p:'Natrijum-hidrid',f:'NaH',t:'Nastaje beli prah. Čim dodirne vodu, odmah vrati vodonik nazad.'},
+ 'H|O':{k:'vatra',p:'Voda',f:'H₂O',t:'Vodonik gori u kiseoniku, a nastaje — voda! Reakcija je toliko snažna da pokreće rakete.'},
+ 'H|P':{k:'gas',p:'Fosfin',f:'PH₃',t:'Nastaje gas koji miriše na beli luk. Otrovan je, pa se pravi samo u laboratoriji.'},
+ 'H|S':{k:'gas',p:'Vodonik-sulfid',f:'H₂S',t:'Nastaje gas koji smrdi na pokvarena jaja. Baš zato pokvarena jaja i smrde!'},
+ 'He|I':{k:'nista',p:'Ništa',t:'Helijum ne reaguje ni sa čim. Zato ga zovu plemeniti gas — kao da je previše fin da se meša.'},
+ 'He|Mg':{k:'nista',p:'Ništa',t:'Ništa. Helijumu su svi elektroni na broju, pa mu ni od koga ništa ne treba.'},
+ 'He|N':{k:'nista',p:'Ništa',t:'Dva mirna gasa. Helijum nikada ni sa čim ne reaguje.'},
+ 'He|Na':{k:'nista',p:'Ništa',t:'Ni najburniji metal ne može da natera helijum na reakciju.'},
+ 'He|O':{k:'nista',p:'Ništa',t:'Ništa se ne dešava. Helijum ne gori i ne pomaže gorenju — zato je u balonima bezbedan.'},
+ 'He|P':{k:'nista',p:'Ništa',t:'Čak ni fosfor, koji se sam pali na vazduhu, ne može ništa helijumu.'},
+ 'He|S':{k:'nista',p:'Ništa',t:'Helijum ostaje po strani. Njegovi elektroni su popunjeni i ništa mu ne fali.'},
+ 'I|Mg':{k:'vatra',p:'Magnezijum-jodid',f:'MgI₂',t:'Uz jednu kap vode planu i dignu ljubičast dim!'},
+ 'I|N':{k:'vatra',p:'Azot-trijodid',f:'NI₃',t:'Nastaje tamnoljubičast prah koji eksplodira i od dodira pera. Pri tom pukne oblak ljubičastog dima.'},
+ 'I|Na':{k:'jedinjenje',p:'Natrijum-jodid',f:'NaI',t:'Nastaje so koja se dodaje kuhinjskoj soli. Jod nam treba da bi štitna žlezda radila kako treba.'},
+ 'I|O':{k:'nista',p:'Ništa',t:'Ne spajaju se tek tako. Treba im laboratorija i mnogo strpljenja.'},
+ 'I|P':{k:'jedinjenje',p:'Fosfor-trijodid',f:'PI₃',t:'Nastaje crven prah koji se koristi u laboratorijama.'},
+ 'I|S':{k:'nista',p:'Ništa',t:'Sumpor i jod se ne vole. Pomešaju se, ali se ne spoje.'},
+ 'Mg|N':{k:'vatra',p:'Magnezijum-nitrid',f:'Mg₃N₂',t:'Magnezijum gori čak i u čistom azotu! Zato se zapaljeni magnezijum ne može ugasiti azotom — nastavlja da gori i pravi žućkast prah.'},
+ 'Mg|Na':{k:'nista',p:'Ništa',t:'Ne mešaju se. Dva metala ostaju razdvojena.'},
+ 'Mg|O':{k:'vatra',p:'Magnezijum-oksid',f:'MgO',t:'Magnezijum gori blistavo belo — toliko jako da se nekada koristio umesto blica na fotoaparatu.'},
+ 'Mg|P':{k:'jedinjenje',p:'Magnezijum-fosfid',f:'Mg₃P₂',t:'Nastaje žuto-zelen prah koji sa vodom pušta otrovan gas.'},
+ 'Mg|S':{k:'vatra',p:'Magnezijum-sulfid',f:'MgS',t:'Zapale se uz blesak. Ostane beli prah koji na vlazi zasmrdi.'},
+ 'N|Na':{k:'nista',p:'Ništa',t:'Natrijum i azot se ne spajaju. Azot je previše lenj za to.'},
+ 'N|O':{k:'gas',p:'Azot-oksid',f:'NO',t:'Tek na ogromnoj temperaturi — recimo kad udari grom — spoje se u azot-okside.'},
+ 'N|P':{k:'nista',p:'Ništa',t:'Ništa se ne dešava. Oba su mirna jedan prema drugom.'},
+ 'N|S':{k:'vatra',p:'Sumpor-nitrid',f:'S₄N₄',t:'Nastaju zlatne kristalne iglice koje eksplodiraju kad ih jako udariš.'},
+ 'Na|O':{k:'vatra',p:'Natrijum-peroksid',f:'Na₂O₂',t:'Natrijum gori žutim plamenom, i to tako lako da se čuva potopljen u ulju.'},
+ 'Na|P':{k:'jedinjenje',p:'Natrijum-fosfid',f:'Na₃P',t:'Nastaje crn prah. Sa vodom pušta gas koji se sam zapali.'},
+ 'Na|S':{k:'vatra',p:'Natrijum-sulfid',f:'Na₂S',t:'Spoje se uz blesak i mnogo toplote.'},
+ 'O|P':{k:'vatra',p:'Fosfor-oksid',f:'P₄O₁₀',t:'Beli fosfor se zapali čim dodirne vazduh! Zato se čuva potopljen u vodi.'},
+ 'O|S':{k:'vatra',p:'Sumpor-dioksid',f:'SO₂',t:'Sumpor gori prelepim plavim plamenom. Nastaje zagušljiv gas koji ljuti nos.'},
+ 'P|S':{k:'vatra',p:'Fosfor-sulfid',f:'P₄S₃',t:'Nastaje smeša koja se pali od trenja. Upravo je ona na glavi šibice!'}
+};
+
+
+const $=id=>document.getElementById(id);
+const grid=$('grid'),ask=$('ask'),hint=$('hint'),bench=$('bench'),resultBox=$('result'),countEl=$('count'),progress=$('progress'),
+      fx=$('fx'),skipHint=$('skipHint'),slotsBox=$('slots');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let state={pick:[],phase:'picking',guess:null,key:null,seen:[]};
+
+function store(read,val){
+  try{ if(read) return JSON.parse(localStorage.getItem('zapalice-dnevnik')||'[]');
+       localStorage.setItem('zapalice-dnevnik',JSON.stringify(val)); }catch(e){ return []; }
+}
+const keyOf=(a,b)=>[a,b].sort().join('|');
+const byS=s=>ELS.find(e=>e.s===s);
+
+function drawGrid(){
+  grid.innerHTML='';
+  GROUPS.forEach(([g,name])=>{
+    const box=document.createElement('div');
+    box.className='grp'; box.dataset.g=g; box.style.setProperty('--c','var(--'+g+')');
+    box.innerHTML='<h3>'+name+'</h3>';
+    ELS.filter(e=>e.g===g).forEach(e=>{
+      const b=document.createElement('button');
+      b.className='el'+(state.pick.includes(e.s)?' picked':'');
+      b.innerHTML='<span class="dish"><span>'+e.s+'</span></span><span class="nm">'+e.n+'</span>';
+      b.setAttribute('aria-label',e.n);
+      b.disabled=state.phase!=='picking'||state.pick.includes(e.s);
+      b.onclick=()=>pick(e.s);
+      box.appendChild(b);
+    });
+    grid.appendChild(box);
+    if(g==='plemeniti') grid.insertAdjacentHTML('beforeend',ARCS);
+  });
+}
+function drawSlots(animateIdx){
+  [0,1].forEach(i=>{
+    const el=$('slot'+i),s=state.pick[i];
+    if(!s){ el.className='slot empty'; el.innerHTML='<span class="sym">?</span>'; return; }
+    const e=byS(s);
+    el.className='slot'+(animateIdx===i?' pop':'');
+    el.style.setProperty('--c','var(--'+e.g+')');
+    el.innerHTML='<span class="sym">'+e.s+'</span><span class="nm">'+e.n+'</span>';
+    if(state.phase==='picking'||state.phase==='guessing'){
+      const x=document.createElement('button');
+      x.className='x'; x.innerHTML='<svg class="ln" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>';
+      x.setAttribute('aria-label','Skloni '+e.n);
+      x.onclick=ev=>{ev.stopPropagation();state.pick.splice(i,1);state.phase='picking';state.key=null;render();};
+      el.appendChild(x);
+    }
+  });
+}
+function paint(){ // polje postera prati ishod
+  if(state.phase==='result') bench.dataset.kind=R[state.key].k; else delete bench.dataset.kind;
+}
+function render(animateIdx){
+  drawSlots(animateIdx); drawGrid();
+  ask.hidden=state.phase!=='guessing';
+  hint.hidden=state.phase!=='picking';
+  if(state.phase!=='result') resultBox.innerHTML='';
+  if(state.phase==='picking') hint.textContent=state.pick.length?'Izaberi još jedan element.':
+    matchMedia('(min-width:960px)').matches?'Izaberi dva elementa iz tabele.':'Izaberi dva elementa iz tabele ispod.';
+  paint(); updateCount(); save();
+}
+function updateCount(){
+  countEl.textContent=state.seen.length;
+  progress.style.width=(state.seen.length/105*100).toFixed(1)+'%';
+}
+function toBench(){ // na telefonu su činije iznad tabele, pa vrati pogled na njih
+  if(slotsBox.getBoundingClientRect().top<0) slotsBox.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
+}
+function pick(s){
+  if(state.phase!=='picking'||state.pick.includes(s)) return;
+  state.pick.push(s);
+  const idx=state.pick.length-1;
+  if(state.pick.length===2){ state.phase='guessing'; state.key=keyOf(state.pick[0],state.pick[1]); }
+  render(idx);
+  if(idx===1){ toBench(); ask.querySelector('button').focus({preventScroll:true}); }
+  else (grid.querySelector('.picked~.el:not(:disabled)')||grid.querySelector('.el:not(:disabled)')).focus({preventScroll:true});
+}
+
+/* ---- reakcije preko ekrana: izrezani papir, ravne boje ---- */
+let W=0,H=0,ctx=null,raf=0,tStart=0,cfgNow=null,onDone=null,C=null,O=null,bits=[];
+const TAU=Math.PI*2, rnd=(a,b)=>a+Math.random()*(b-a), cl=x=>Math.max(0,Math.min(1,x));
+const out=x=>1-(1-cl(x))**4, io=x=>{x=cl(x);return x<.5?4*x**3:1-(2-2*x)**3/2}, span=(t,a,b)=>cl((t-a)/(b-a));
+function sizeFx(){
+  const d=Math.min(window.devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  fx.width=Math.round(W*d); fx.height=Math.round(H*d);
+  ctx=fx.getContext('2d'); ctx.setTransform(d,0,0,d,0,0);
+  const r=slotsBox.getBoundingClientRect(),s=$('slot0').getBoundingClientRect();
+  O={x:r.left+r.width/2,y:Math.max(s.width/2+20,Math.min(H-s.width/2-20,s.top+s.height/2)),r:s.width/2};
+}
+const disc=(x,y,r,c)=>{ if(r<=0) return; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill(); };
+function tongue(x,base,w,h,lean){
+  ctx.moveTo(x-w,base);
+  ctx.bezierCurveTo(x-w*1.15,base-h*.42,x-w*.05+lean*.3,base-h*.5,x+lean,base-h);
+  ctx.bezierCurveTo(x+w*.2+lean*.6,base-h*.66,x+w*1.2,base-h*.46,x+w,base);
+  ctx.closePath();
+}
+function crystal(len,w){ ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(w,-len*.2); ctx.lineTo(w,-len*.8); ctx.lineTo(0,-len); ctx.lineTo(-w,-len*.8); ctx.lineTo(-w,-len*.2); ctx.closePath(); ctx.fill(); }
+
+const FX={
+  vatra:{dur:2700,reveal:1420,
+    init(){ // oblaci na mreži, tako da u punoj veličini sigurno prekriju ceo ekran
+      const cell=Math.max(W,H)/8, cols=Math.ceil(W/cell)+1, rows=Math.ceil(H/cell)+1;
+      for(let y=0;y<rows;y++) for(let x=0;x<cols;x++) bits.push({x:(x+rnd(-.16,.16))*cell,y:(y+rnd(-.16,.16))*cell,r:cell*rnd(1.02,1.3),
+        d:(1-y/rows)*300+rnd(0,130),c:['#d8c8ba','#c6b0a4','#e9dccd','#b59d92'][Math.floor(rnd(0,4))]});
+      bits.sort(()=>Math.random()-.5);
+    },
+    tick(t){
+      if(t<1400) [[C.wine,.86,0,5],['#c9492c',.66,70,6],[C.ochre,.44,140,7],['#f6d9b0',.24,210,8]].forEach(([c,h,d,n],l)=>{
+        const g=out((t-d)/800); if(!g) return;
+        ctx.fillStyle=c; ctx.beginPath();
+        for(let i=0;i<n;i++){
+          const k=(i+.5)/n, hump=.5+.5*Math.sin(k*Math.PI), v=.78+.22*Math.sin(i*2.4+l);
+          tongue(k*W,H+6,W/n*.72,H*h*hump*v*g*(1+.05*Math.sin(t*.011+i*1.9+l)),Math.sin(t*.007+i*1.3+l)*W/n*.24);
+        }
+        ctx.fill();
+      });
+      for(const b of bits){
+        const g=io((t-560-b.d)/420), q=io((t-1480-b.d*1.3)/620);
+        disc(b.x,b.y-q*H*.12,b.r*g*(1-q),b.c);
+      }
+    }},
+  jedinjenje:{dur:1700,reveal:1000,
+    init(){ for(let i=0;i<11;i++) bits.push({a:i/11*TAU+rnd(-.15,.15),l:rnd(1,1.9),w:rnd(.13,.24),d:rnd(0,260),c:[C.green,C.paper,C.clay,C.sage][i%4]}); },
+    tick(t){ const q=io((t-1050)/600);
+      for(const b of bits){ const g=out((t-b.d)/750)*(1-q); if(g<=0) continue;
+        ctx.save(); ctx.translate(O.x,O.y); ctx.rotate(b.a+q*.5); ctx.fillStyle=b.c; crystal(O.r*b.l*g*1.15,O.r*b.w*g); ctx.restore(); }
+      disc(O.x,O.y,O.r*.3*out(t/500)*(1-q),C.ink); }},
+  gas:{dur:2000,reveal:1000,
+    init(){ for(let i=0;i<34;i++) bits.push({x:O.x+rnd(-1.9,1.9)*O.r,r:rnd(.07,.34)*O.r,d:rnd(0,750),v:rnd(.9,1.5),f:i%3,p:rnd(0,6)}); },
+    tick(t){ for(const b of bits){ const k=(t-b.d)/1150; if(k<=0||k>=1) continue;
+        const y=O.y-k*b.v*(O.y+b.r), x=b.x+Math.sin(k*7+b.p)*12, r=b.r*out(k*3)*(1-io((k-.8)*5));
+        if(b.f) disc(x,y,r,b.f>1?C.paper:'#8fabab'); else { ctx.strokeStyle=C.ink; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.stroke(); } } }},
+  boja:{dur:1900,reveal:950,
+    tick(t){ const R0=Math.hypot(W,H)*1.05;
+      const mask=io((t-950)/850)*R0; // talas se širi, pa se iz sredine otvara rezultat
+      ctx.beginPath(); ctx.rect(0,0,W,H); wob(mask,t); ctx.save(); ctx.clip('evenodd');
+      [[C.wine,0],['#a8686c',130],['#cfaeae',260]].forEach(([c,d],i)=>{ ctx.fillStyle=c; ctx.beginPath(); wob(io((t-d)/900)*R0,t+i*400); ctx.fill(); });
+      ctx.restore(); }},
+  legura:{dur:1800,reveal:1050,
+    tick(t){ const m=io(t/750), q=io((t-1150)/550), g=1-q, d=O.r*1.15*(1-m), r=O.r*1.02*out(t/300)*g;
+      disc(O.x-d,O.y,r,C.clay); disc(O.x+d,O.y,r,C.brown);
+      disc(O.x,O.y,O.r*1.5*out((t-620)/480)*g,C.ochre); disc(O.x,O.y,O.r*1.12*out((t-720)/480)*g,'#f0cf8e'); disc(O.x,O.y,O.r*.7*out((t-820)/480)*g,C.ochre); }},
+  nista:{dur:1250,reveal:850,
+    tick(t){ // dva oblutka se dodirnu i raziđu
+      const a=io(t/420), b=out((t-420)/600), d=O.r*(1.25-.75*a+.95*b), q=1-io((t-850)/380), r=O.r*.5*out(t/260)*q;
+      disc(O.x-d,O.y,r,'#a08c80'); disc(O.x+d,O.y,r,C.ink); }}
+};
+function wob(r,t){ if(r<=0) return; for(let i=0;i<=60;i++){ const a=i/60*TAU,k=r*(1+.07*Math.sin(a*3+t*.002)+.04*Math.sin(a*5-t*.0015)); ctx[i?'lineTo':'moveTo'](O.x+Math.cos(a)*k,O.y+Math.sin(a)*k); } ctx.closePath(); }
+
+function frame(now){
+  const cfg=cfgNow; if(!cfg) return;
+  const t=Math.max(0,now-tStart);
+  ctx.clearRect(0,0,W,H); cfg.tick(t);
+  if(t<cfg.dur) raf=requestAnimationFrame(frame); else endFx();
+}
+function endFx(){
+  cancelAnimationFrame(raf); raf=0; cfgNow=null; bits=[];
+  if(ctx) ctx.clearRect(0,0,W,H);
+  fx.classList.remove('on'); skipHint.classList.remove('on');
+  if(onDone){ const d=onDone; onDone=null; d(); }
+}
+function skipFx(){
+  if(!cfgNow) return;
+  const d=onDone; onDone=null; endFx(); if(d) d();
+}
+function burst(kind,done){
+  if(reduce){ setTimeout(done,220); return; }
+  C={wine:css('--wine'),ochre:css('--ochre'),green:css('--green'),paper:css('--rim'),clay:css('--clay'),sage:css('--sage'),ink:css('--ink'),brown:css('--brown')};
+  sizeFx(); bits=[]; const me=cfgNow=FX[kind]; me.init?.(); tStart=performance.now();
+  let revealed=false;
+  onDone=()=>{ if(!revealed){ revealed=true; done(); } };
+  fx.classList.add('on');
+  setTimeout(()=>{ if(cfgNow===me&&!revealed) skipHint.classList.add('on'); },600);
+  setTimeout(()=>{ if(!revealed&&cfgNow===me){ revealed=true; done(); } },me.reveal);
+  raf=requestAnimationFrame(frame);
+}
+addEventListener('resize',()=>{ if(cfgNow) sizeFx(); });
+addEventListener('pointerdown',()=>{ if(cfgNow) skipFx(); });
+addEventListener('keydown',e=>{ if(cfgNow&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); skipFx(); } });
+
+/* ---- tok igre ---- */
+function answer(guess){
+  if(state.phase!=='guessing') return;
+  state.guess=guess; state.phase='reacting';
+  ask.hidden=true; drawGrid(); drawSlots();
+  burst(R[state.key].k,()=>{
+    state.phase='result';
+    if(!state.seen.includes(state.key)) state.seen.push(state.key);
+    showResult(); save();
+  });
+}
+function showResult(){
+  const r=R[state.key],burns=r.k==='vatra',ok=(state.guess===1)===burns;
+  const formula=r.f&&r.f.replace(/[₀-₉]+/g,m=>'<sub>'+[...m].map(c=>c.charCodeAt(0)-0x2080).join('')+'</sub>');
+  resultBox.innerHTML=
+    '<p class="verdict"><svg class="ln" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5"/>'+
+      (ok?'<path d="M8 13.5l3.5 3.5L18 9.5"/>':'<path d="M13 7.5v7M13 18.4v.1"/>')+'</svg>'+(ok?'Pogodio si!':'Nije tačno — ali sad znaš.')+'</p>'+
+    (r.k==='nista'?'':'<h3 class="prod">'+r.p+'</h3>')+
+    (r.k==='nista'?'<h3 class="prod">'+KINDS.nista+'</h3>':
+      '<p class="meta"><span class="pill"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">'+ICON[r.k]+'</svg>'+KINDS[r.k]+'</span>'+
+      (formula?'<span class="form">'+formula+'</span>':'')+'</p>')+
+    '<p class="why">'+r.t+'</p>'+
+    '<button class="btn again" id="again">Nova kombinacija</button>';
+  $('again').onclick=()=>{
+    state.pick=[];state.guess=null;state.key=null;state.phase='picking';render();
+    $('tableHead').scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+  };
+  $('again').focus({preventScroll:true});
+  paint(); updateCount();
+}
+
+document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>answer(+b.dataset.guess));
+$('reset').onclick=()=>{ state.seen=[]; store(false,[]); updateCount(); save(); };
+
+function save(){ try{ store(false,state.seen); }catch(e){} window.claude?.hot?.snapshot?.(()=>state); }
+function start(saved){
+  const fromDisk=store(true)||[];
+  state.seen=(Array.isArray(saved?.seen)&&saved.seen.length?saved.seen:fromDisk).filter(k=>R[k]);
+  if(saved&&saved.phase==='result'&&R[saved.key]){
+    state.pick=saved.pick; state.key=saved.key; state.guess=saved.guess; state.phase='result';
+    drawSlots(); drawGrid(); ask.hidden=true; hint.hidden=true; showResult(); updateCount();
+  } else if(saved&&saved.phase==='guessing'&&saved.pick?.length===2){
+    state.pick=saved.pick; state.key=saved.key; state.phase='guessing'; render();
+  } else render();
+  window.claude?.hot?.snapshot?.(()=>state);
+}
+if(window.claude?.hot?.ready) window.claude.hot.ready(d=>start(d||{})); else start({});
+</script>
+</body>
+</html>
